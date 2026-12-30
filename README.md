@@ -1,5 +1,7 @@
 # BriefReady — Verified AI Development Brief Builder
 
+**Live Web App:** https://sudharsong2210-prog.github.io/briefready/
+
 BriefReady transforms unclear or incomplete client project requests into verified, structured, and editable development briefs with zero login, zero database storage, and built-in human verification.
 
 ## Stack (matching abstract)
