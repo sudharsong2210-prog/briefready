@@ -1,0 +1,6 @@
+fastapi>=0.115.0
+pydantic>=2.7.0
+uvicorn>=0.30.0
+python-dotenv>=1.0.0
+# Optional: the backend uses Python stdlib urllib for Gemini REST calls so it works
+# with zero extra dependencies, or you can install google-genai if extending it.

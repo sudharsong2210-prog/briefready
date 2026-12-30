@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Verified AI Development Brief Builder</title>
+  <meta
+    name="description"
+    content="Transform unclear client project requests into verified, structured, and editable development briefs with vague-term detection, privacy guardrails, and smart follow-up questions."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">BriefReady</span>
+          <span class="brand-tagline">Verified Requirements &amp; Brief Builder</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="engineBadge" class="meta-chip" title="Analysis engine running on backend">
+          <span class="status-dot"></span>
+          <span id="engineLabel">Checking engine…</span>
+        </span>
+        <span class="meta-chip meta-chip-neutral" title="Zero login, zero database, text stays in session memory">
+          Stateless · No Storage
+        </span>
+        <button id="toggleInspectorBtn" type="button" class="btn btn-ghost btn-sm" hidden>
+          Validation &amp; JSON
+        </button>
+        <button id="resetBtn" type="button" class="btn btn-ghost btn-sm" hidden>
+          New Request
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Subtle privacy notice (always honest and visible) -->
+    <div class="privacy-bar" role="note">
+      <svg class="privacy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      </svg>
+      <p>
+        <strong>Privacy reminder:</strong> Do not paste personal emails, phone numbers, passwords, payment details, or government IDs. Analysis runs statelessly with no login or database storage.
+      </p>
+    </div>
+
+    <!-- Step 1: Intake View -->
+    <section id="intakeSection" class="intake-section" aria-labelledby="intakeHeading">
+      <div class="intake-header">
+        <h1 id="intakeHeading">Turn messy client requests into a verified development brief</h1>
+        <p class="intake-subtitle">
+          Paste a raw email or chat message below. BriefReady extracts requirements, classifies them as
+          <strong>Confirmed</strong>, <strong>Unclear</strong>, or <strong>Missing</strong>, flags vague terms,
+          checks supporting quotes against your original text, and drafts prioritised client questions.
+        </p>
+      </div>
+
+      <div class="surface-card intake-card">
+        <div class="intake-card-head">
+          <label for="clientTextInput" class="field-label">Original Client Request</label>
+          <div class="sample-picker">
+            <label for="sampleSelect" class="sr-only">Load a sample client request</label>
+            <select id="sampleSelect" class="select-input">
+              <option value="">Try a sample request…</option>
+            </select>
+            <button id="loadSampleBtn" type="button" class="btn btn-secondary btn-sm">Load</button>
+          </div>
+        </div>
+
+        <textarea
+          id="clientTextInput"
+          class="request-textarea"
+          rows="8"
+          placeholder="Paste the client's email, WhatsApp/Slack message, or project notes here..."
+        ></textarea>
+
+        <!-- Dynamic PII Alert -->
+        <div id="piiAlertBox" class="alert-box alert-warning" hidden>
+          <div class="alert-content">
+            <strong>Sensitive information detected</strong>
+            <ul id="piiList" class="pii-list"></ul>
+          </div>
+          <button id="redactPiiBtn" type="button" class="btn btn-secondary btn-sm">
+            Redact PII
+          </button>
+        </div>
+
+        <div class="intake-footer">
+          <div class="intake-meta">
+            <span id="charCount">0 characters</span>
+            <span class="dot-sep">·</span>
+            <span>Every confirmed quote verified verbatim</span>
+          </div>
+          <button id="analyzeBtn" type="button" class="btn btn-primary btn-lg">
+            <span>Analyze Request</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="principles-grid" aria-label="How BriefReady works">
+        <article class="principle-item">
+          <h2>1. Classify &amp; Flag Vague Terms</h2>
+          <p>Separates deliverables, features, constraints, dates, and owners while spotting words like “modern”, “simple”, and “ASAP”.</p>
+        </article>
+        <article class="principle-item">
+          <h2>2. Verify Supporting Evidence</h2>
+          <p>Checks every quoted phrase against the original text and automatically downgrades unsupported claims to Unclear.</p>
+        </article>
+        <article class="principle-item">
+          <h2>3. Refine Without Assumptions</h2>
+          <p>Paste client replies to resolve open gaps, detect contradictions, and require human review before finalizing the brief.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Step 2: Workspace View -->
+    <section id="workspaceSection" class="workspace-section" hidden>
+      <!-- Project title + engine status -->
+      <div class="workspace-head">
+        <div>
+          <p class="eyebrow">Analysis Workspace</p>
+          <div class="title-edit-row">
+            <input
+              id="projectTitleInput"
+              type="text"
+              class="title-input"
+              aria-label="Editable project title"
+            />
+          </div>
+          <p id="engineNoticeText" class="engine-notice"></p>
+        </div>
+        <div class="workspace-head-actions">
+          <div class="readiness-box">
+            <div class="readiness-top">
+              <span>Brief Readiness</span>
+              <strong id="readinessScoreValue">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div id="readinessBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary KPI Strip -->
+      <div class="kpi-strip" role="region" aria-label="Requirement summary metrics">
+        <div class="kpi-cell">
+          <span class="kpi-label">Confirmed</span>
+          <strong id="kpiConfirmed" class="kpi-value text-confirmed">0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Unclear</span>
+          <strong id="kpiUnclear" class="kpi-value text-unclear">0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Missing</span>
+          <strong id="kpiMissing" class="kpi-value text-missing">0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Conflicts</span>
+          <strong id="kpiConflicts" class="kpi-value text-conflict">0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Vague Terms</span>
+          <strong id="kpiVague" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Verified Quotes</span>
+          <strong id="kpiVerified" class="kpi-value">0</strong>
+        </div>
+      </div>
+
+      <!-- Change log banner shown after iterative reply update -->
+      <div id="changeLogBanner" class="surface-card changelog-card" hidden>
+        <div class="changelog-head">
+          <h2>Updated from Client Reply</h2>
+          <button id="dismissChangeLogBtn" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
+        </div>
+        <ul id="changeLogList" class="changelog-list"></ul>
+      </div>
+
+      <!-- Tabs Navigation -->
+      <nav class="tabs-bar" role="tablist" aria-label="BriefReady workspace views">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="requirements">
+          Requirements <span id="tabCountReq" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="source">
+          Annotated Source <span id="tabCountVague" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="brief">
+          Brief &amp; Checklist
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="questions">
+          Client Questions <span id="tabCountQ" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="followup">
+          Follow-Up Reply
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="export">
+          Review &amp; Export
+        </button>
+      </nav>
+
+      <!-- Tab 1: Requirements & Verification -->
+      <div id="panel-requirements" class="tab-panel active" role="tabpanel">
+        <div class="panel-toolbar">
+          <div class="filter-pills" role="group" aria-label="Filter requirements by status">
+            <button type="button" class="pill-btn active" data-filter="all">All</button>
+            <button type="button" class="pill-btn" data-filter="confirmed">Confirmed</button>
+            <button type="button" class="pill-btn" data-filter="unclear">Unclear</button>
+            <button type="button" class="pill-btn" data-filter="missing">Missing</button>
+            <button type="button" class="pill-btn" data-filter="conflict">Conflicts</button>
+          </div>
+          <div class="toolbar-right">
+            <select id="categoryFilter" class="select-input select-sm" aria-label="Filter by category">
+              <option value="all">All categories</option>
+              <option value="deliverable">Deliverables</option>
+              <option value="feature">Features</option>
+              <option value="constraint">Constraints</option>
+              <option value="timeline">Timeline</option>
+              <option value="responsibility">Responsibilities</option>
+            </select>
+            <button id="addReqBtn" type="button" class="btn btn-secondary btn-sm">+ Add Item</button>
+          </div>
+        </div>
+        <div id="requirementsList" class="req-list"></div>
+      </div>
+
+      <!-- Tab 2: Annotated Source & Vague Term Finder -->
+      <div id="panel-source" class="tab-panel" role="tabpanel" hidden>
+        <div class="split-layout">
+          <div class="surface-card panel-card">
+            <div class="card-header-row">
+              <h2>Original Request (Highlighted)</h2>
+              <div class="legend-inline">
+                <span class="legend-swatch swatch-vague">Vague term</span>
+                <span class="legend-swatch swatch-verified">Verified quote</span>
+              </div>
+            </div>
+            <div id="annotatedSourceBox" class="annotated-text"></div>
+            <div id="repliesHistoryBox" hidden>
+              <h3 class="subsection-title">Client Follow-Up Replies</h3>
+              <div id="repliesHistoryList" class="reply-history-list"></div>
+            </div>
+          </div>
+
+          <div class="surface-card panel-card">
+            <h2>Flagged Vague Terms</h2>
+            <p class="muted-text">Replacing subjective wording with measurable targets prevents rework later.</p>
+            <div id="vagueTermsList" class="vague-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Editable Brief & Checklist -->
+      <div id="panel-brief" class="tab-panel" role="tabpanel" hidden>
+        <div class="split-layout split-wide-left">
+          <div class="surface-card panel-card">
+            <div class="card-header-row">
+              <h2>Editable Development Brief</h2>
+              <span class="muted-text text-xs">Edits update your final export live</span>
+            </div>
+
+            <div class="brief-form">
+              <div class="form-group">
+                <label for="briefSummaryInput" class="field-label">Project Summary</label>
+                <textarea id="briefSummaryInput" class="text-input" rows="3"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="briefDeliverablesInput" class="field-label">Deliverables (one per line)</label>
+                <textarea id="briefDeliverablesInput" class="text-input" rows="3"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="briefFeaturesInput" class="field-label">Key Features (one per line)</label>
+                <textarea id="briefFeaturesInput" class="text-input" rows="4"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="briefConstraintsInput" class="field-label">Constraints &amp; Non-Functionals (one per line)</label>
+                <textarea id="briefConstraintsInput" class="text-input" rows="3"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="briefTimelineInput" class="field-label">Timeline &amp; Milestones</label>
+                <input id="briefTimelineInput" type="text" class="text-input" />
+              </div>
+              <div class="form-group">
+                <label for="briefResponsibilitiesInput" class="field-label">Client &amp; Team Responsibilities (one per line)</label>
+                <textarea id="briefResponsibilitiesInput" class="text-input" rows="3"></textarea>
+              </div>
+              <div class="guardrail-note">
+                <strong>Assumptions Guardrail:</strong>
+                <span id="briefGuardrailText"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card panel-card">
+            <div class="card-header-row">
+              <h2>Action Checklist</h2>
+              <span id="checklistProgressText" class="meta-chip meta-chip-neutral">0 / 0 done</span>
+            </div>
+            <div class="progress-track progress-sm">
+              <div id="checklistProgressBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div id="checklistContainer" class="checklist-list"></div>
+            <form id="addChecklistForm" class="add-task-form">
+              <input
+                id="newTaskInput"
+                type="text"
+                class="text-input"
+                placeholder="Add a custom checklist task…"
+                required
+              />
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Prioritised Client Questions -->
+      <div id="panel-questions" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <h2>Prioritised Clarification Questions</h2>
+            <p class="muted-text">Generated strictly for Unclear, Missing, or Conflicting items.</p>
+          </div>
+          <button id="copyQuestionsBtn" type="button" class="btn btn-primary btn-sm">
+            Copy All for Client
+          </button>
+        </div>
+        <div id="questionsList" class="questions-list"></div>
+      </div>
+
+      <!-- Tab 5: Iterative Client Reply Loop -->
+      <div id="panel-followup" class="tab-panel" role="tabpanel" hidden>
+        <div class="surface-card panel-card">
+          <div class="card-header-row">
+            <div>
+              <h2>Update Brief with Client Reply</h2>
+              <p class="muted-text">
+                Paste the client's answers to your clarification questions. BriefReady re-verifies evidence,
+                resolves answered items, flags contradictions, and asks follow-ups only for remaining gaps.
+              </p>
+            </div>
+            <button id="loadSampleReplyBtn" type="button" class="btn btn-secondary btn-sm" hidden>
+              Fill Sample Reply
+            </button>
+          </div>
+
+          <label for="clientReplyInput" class="field-label">Client Follow-Up Message</label>
+          <textarea
+            id="clientReplyInput"
+            class="request-textarea"
+            rows="6"
+            placeholder="Paste the client's reply here (e.g., confirmed launch date, budget range, payment provider, scope changes)..."
+          ></textarea>
+
+          <div class="intake-footer">
+            <span class="intake-meta">Detects conflicts automatically against earlier statements</span>
+            <button id="refineBtn" type="button" class="btn btn-primary">
+              Update Brief from Reply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 6: Human Review Gate & Export -->
+      <div id="panel-export" class="tab-panel" role="tabpanel" hidden>
+        <div class="split-layout">
+          <div class="surface-card panel-card">
+            <h2>Human Verification Gate</h2>
+            <p class="muted-text">
+              Before sharing or treating this brief as finalized, confirm the review checks below.
+              This keeps accountability with the developer and client rather than blind AI output.
+            </p>
+
+            <div class="review-checklist">
+              <label class="review-check">
+                <input type="checkbox" class="human-gate-cb" />
+                <span>I reviewed every <strong>Confirmed</strong> item and its supporting quote against the client's text.</span>
+              </label>
+              <label class="review-check">
+                <input type="checkbox" class="human-gate-cb" />
+                <span>I ensured <strong>Unclear, Missing, or Conflicting</strong> items are not presented as committed scope.</span>
+              </label>
+              <label class="review-check">
+                <input type="checkbox" class="human-gate-cb" />
+                <span>I checked the final brief for personal, confidential, or sensitive client data.</span>
+              </label>
+            </div>
+
+            <div id="exportStatusBanner" class="alert-box alert-info">
+              Complete all 3 human verification checks above to unlock Finalized Export.
+            </div>
+
+            <div class="export-actions">
+              <button id="copyBriefMdBtn" type="button" class="btn btn-primary" disabled>
+                Copy Final Brief (Markdown)
+              </button>
+              <button id="downloadMdBtn" type="button" class="btn btn-secondary" disabled>
+                Download .md
+              </button>
+              <button id="downloadJsonBtn" type="button" class="btn btn-secondary" disabled>
+                Download .json
+              </button>
+            </div>
+          </div>
+
+          <div class="surface-card panel-card">
+            <h2>Final Brief Preview</h2>
+            <pre id="markdownPreview" class="code-preview"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Transparency / Pydantic Validation Drawer -->
+  <aside id="inspectorDrawer" class="drawer" aria-label="Validation and Verification Audit" hidden>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <h2>Transparency &amp; Validation Log</h2>
+          <p class="muted-text text-xs">Pydantic v2 validated payload + quote verification audit</p>
+        </div>
+        <button id="closeInspectorBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close panel">✕</button>
+      </div>
+      <div class="drawer-body">
+        <h3 class="subsection-title">Evidence Verification Audit</h3>
+        <div id="auditLogList" class="audit-list"></div>
+        <h3 class="subsection-title">Pydantic-Validated JSON Output</h3>
+        <pre id="jsonInspector" class="code-preview code-sm"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

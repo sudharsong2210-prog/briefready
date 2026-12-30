@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Interactive Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f6f7f9;
+      --card: #ffffff;
+      --border: #e2e7ee;
+      --foreground: #111827;
+      --muted-foreground: #667085;
+      --primary: #1d4ed8;
+      --primary-foreground: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .hl-vague {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--foreground);
+      border-bottom: 2px solid var(--warning, #d97706);
+      padding: 0 3px;
+      border-radius: 3px;
+      cursor: help;
+      font-weight: 500;
+    }
+    .hl-verified {
+      border-bottom: 2px solid var(--success, #10b981);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .tab-strip::-webkit-scrollbar { height: 4px; }
+    .tab-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Sticky Topbar -->
+  <header class="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] inline-flex items-center justify-center shrink-0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+        </span>
+        <div>
+          <div class="font-bold text-sm leading-tight tracking-tight">BriefReady</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Interactive Prototype · Stateless Demo</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+          No Login · No Storage
+        </span>
+        <button id="testGuardrailBtn" type="button" class="hidden text-xs font-medium px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80 cursor-pointer">
+          Simulate Fake Claim
+        </button>
+        <button id="resetBtn" type="button" class="hidden text-xs font-medium px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80 cursor-pointer">
+          New Request
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-4">
+    <!-- Privacy Reminder -->
+    <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+      <svg class="shrink-0 mt-0.5 text-[var(--primary)]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span><strong class="text-[var(--foreground)]">Privacy reminder:</strong> Avoid pasting personal emails, phones, passwords, or payment info. This prototype runs fully inside your browser session with zero storage.</span>
+    </div>
+
+    <!-- Step 1: Intake -->
+    <section id="intakeView" class="space-y-4">
+      <div class="text-center py-2 space-y-2 max-w-2xl mx-auto">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Turn unclear client requests into a verified brief</h1>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Paste a raw email or chat message. BriefReady classifies requirements into
+          <strong class="text-[var(--foreground)]">Confirmed</strong>,
+          <strong class="text-[var(--foreground)]">Unclear</strong>, and
+          <strong class="text-[var(--foreground)]">Missing</strong>, flags vague wording, verifies quotes against source text, and drafts prioritised client questions.
+        </p>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="clientInput" class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Original Client Request</label>
+          <div class="flex items-center gap-2">
+            <select id="sampleSelect" class="text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="ecommerce">Sample: E-commerce Redesign</option>
+              <option value="clinic">Sample: Clinic Booking Portal</option>
+              <option value="restaurant">Sample: Cafe QR Ordering App</option>
+            </select>
+            <button id="loadSampleBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer hover:opacity-80">
+              Load
+            </button>
+          </div>
+        </div>
+
+        <textarea id="clientInput" rows="7" placeholder="Paste a client email, Slack/WhatsApp message, or project request..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"></textarea>
+
+        <!-- PII Warning -->
+        <div id="piiBox" class="hidden flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs">
+          <div id="piiMsg" class="text-[var(--foreground)]"></div>
+          <button id="redactBtn" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer hover:opacity-80">
+            Redact PII
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <span id="charInfo" class="text-xs text-[var(--muted-foreground)]">0 characters · Quotes verified verbatim</span>
+          <button id="analyzeBtn" type="button" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold cursor-pointer hover:opacity-90">
+            Analyze Request →
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="text-xs font-semibold">1. Classify &amp; Spot Vague Terms</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Flags subjective terms like “modern”, “simple”, “fast”, and “ASAP” with concrete clarification advice.</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="text-xs font-semibold">2. Verify Supporting Evidence</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Every Confirmed item must match verbatim text in the request — unsupported claims auto-downgrade.</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="text-xs font-semibold">3. Refine &amp; Human Sign-Off</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Paste client replies to resolve gaps, flag contradictions, and unlock export only after human review.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Workspace -->
+    <section id="workspaceView" class="hidden space-y-4">
+      <!-- Title & Readiness -->
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="space-y-1 min-w-0 flex-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Development Brief Workspace</div>
+          <input id="projectTitleInput" type="text" class="w-full max-w-lg text-xl font-bold tracking-tight bg-transparent border border-transparent hover:border-[var(--border)] focus:border-[var(--primary)] focus:bg-[var(--card)] rounded px-1.5 py-0.5 -ml-1.5 focus:outline-none" />
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3.5 py-2 min-w-[190px]">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-[var(--muted-foreground)]">Brief Readiness</span>
+            <strong id="readinessVal" class="tabular-nums">0%</strong>
+          </div>
+          <div class="h-2 rounded-full bg-[var(--background)] overflow-hidden">
+            <div id="readinessBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Confirmed</div>
+          <div id="kpiConfirmed" class="text-xl font-bold text-emerald-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Unclear</div>
+          <div id="kpiUnclear" class="text-xl font-bold text-amber-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Missing</div>
+          <div id="kpiMissing" class="text-xl font-bold text-rose-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Conflicts</div>
+          <div id="kpiConflicts" class="text-xl font-bold text-orange-600 tabular-nums">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Vague Terms</div>
+          <div id="kpiVague" class="text-xl font-bold tabular-nums">0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Verified Quotes</div>
+          <div id="kpiVerified" class="text-xl font-bold tabular-nums">0</div>
+        </div>
+      </div>
+
+      <!-- Changelog Banner -->
+      <div id="changeLogCard" class="hidden bg-[var(--card)] border border-[var(--primary)]/40 rounded-xl p-3.5 space-y-1.5">
+        <div class="flex justify-between items-center">
+          <div class="text-xs font-semibold text-[var(--primary)]">Update Summary from Client Reply</div>
+          <button id="closeChangeLog" type="button" class="text-xs text-[var(--muted-foreground)] cursor-pointer hover:text-[var(--foreground)]">Dismiss</button>
+        </div>
+        <ul id="changeLogList" class="text-xs text-[var(--muted-foreground)] list-disc pl-4 space-y-0.5"></ul>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="tab-strip flex gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap">
+        <button data-tab="reqs" class="tab-btn px-3 py-2 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--primary)] cursor-pointer">Requirements (<span id="tcReq">0</span>)</button>
+        <button data-tab="source" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">Annotated Source (<span id="tcVague">0</span>)</button>
+        <button data-tab="brief" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">Brief &amp; Checklist</button>
+        <button data-tab="questions" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">Questions (<span id="tcQ">0</span>)</button>
+        <button data-tab="reply" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">Follow-Up Reply</button>
+        <button data-tab="export" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">Review &amp; Export</button>
+      </nav>
+
+      <!-- Tab: Requirements -->
+      <div id="tab-reqs" class="tab-pane space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button data-filter="all" class="flt-btn text-xs px-2.5 py-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">All</button>
+            <button data-filter="confirmed" class="flt-btn text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] cursor-pointer">Confirmed</button>
+            <button data-filter="unclear" class="flt-btn text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] cursor-pointer">Unclear</button>
+            <button data-filter="missing" class="flt-btn text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] cursor-pointer">Missing</button>
+            <button data-filter="conflict" class="flt-btn text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] cursor-pointer">Conflicts</button>
+          </div>
+          <button id="addReqBtn" type="button" class="text-xs font-medium px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] cursor-pointer hover:opacity-80">+ Add Item</button>
+        </div>
+        <div id="reqsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Tab: Annotated Source -->
+      <div id="tab-source" class="tab-pane hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h2 class="text-sm font-semibold">Original Client Text</h2>
+            <div class="flex gap-2 text-xs">
+              <span class="hl-vague">Vague term</span>
+              <span class="hl-verified px-1">Verified quote</span>
+            </div>
+          </div>
+          <div id="annotatedText" class="text-sm leading-7 whitespace-pre-wrap p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"></div>
+          <div id="replyHistoryWrap" class="hidden space-y-1.5">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Client Follow-Up Replies</div>
+            <div id="replyHistoryList" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <h2 class="text-sm font-semibold">Flagged Vague Terms &amp; Fixes</h2>
+          <div id="vagueList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Brief & Checklist -->
+      <div id="tab-brief" class="tab-pane hidden grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div class="md:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <h2 class="text-sm font-semibold">Editable Development Brief</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Synced to export</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <label class="block space-y-1"><span class="font-semibold">Summary</span><textarea id="briefSummary" rows="2" class="w-full p-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs"></textarea></label>
+            <label class="block space-y-1"><span class="font-semibold">Deliverables</span><textarea id="briefDeliverables" rows="2" class="w-full p-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs"></textarea></label>
+            <label class="block space-y-1"><span class="font-semibold">Key Features</span><textarea id="briefFeatures" rows="4" class="w-full p-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs"></textarea></label>
+            <label class="block space-y-1"><span class="font-semibold">Constraints</span><textarea id="briefConstraints" rows="3" class="w-full p-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs"></textarea></label>
+            <label class="block space-y-1"><span class="font-semibold">Timeline</span><input id="briefTimeline" type="text" class="w-full p-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs" /></label>
+          </div>
+        </div>
+        <div class="md:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <h2 class="text-sm font-semibold">Action Checklist</h2>
+            <span id="chkProg" class="text-xs text-[var(--muted-foreground)] tabular-nums">0/0</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+            <div id="chkBar" class="h-full bg-[var(--primary)] transition-all" style="width:0%"></div>
+          </div>
+          <div id="checklistItems" class="space-y-1.5"></div>
+          <form id="addTaskForm" class="flex gap-1.5 pt-1">
+            <input id="newTaskInput" type="text" placeholder="Add task..." class="flex-1 text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)]" />
+            <button type="submit" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] cursor-pointer">Add</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tab: Questions -->
+      <div id="tab-questions" class="tab-pane hidden space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Prioritised Clarification Questions</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Generated strictly for Unclear, Missing, or Conflicting items.</p>
+          </div>
+          <button id="copyQBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+            Copy All for Client
+          </button>
+        </div>
+        <div id="questionsList" class="space-y-2"></div>
+      </div>
+
+      <!-- Tab: Follow-Up Reply -->
+      <div id="tab-reply" class="tab-pane hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Update Brief with Client Reply</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Paste the client's answers to resolve gaps, flag contradictions, and regenerate questions only for remaining issues.</p>
+          </div>
+          <button id="fillSampleReplyBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] cursor-pointer hover:opacity-80">
+            Fill Sample Reply
+          </button>
+        </div>
+        <textarea id="replyInput" rows="5" placeholder="Paste the client's follow-up message here..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"></textarea>
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <span class="text-xs text-[var(--muted-foreground)]">Automatically detects date &amp; scope contradictions</span>
+          <button id="refineBtn" type="button" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90">
+            Update Brief from Reply
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab: Human Review & Export -->
+      <div id="tab-export" class="tab-pane hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold">Human Verification Gate</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Check all 3 items before exporting so human accountability always governs AI output.</p>
+          <div class="space-y-2 text-xs">
+            <label class="flex items-start gap-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" class="gate-cb mt-0.5 accent-[var(--primary)]" />
+              <span>I verified all <strong>Confirmed</strong> items against the client's exact words.</span>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" class="gate-cb mt-0.5 accent-[var(--primary)]" />
+              <span>I confirmed <strong>Unclear, Missing, and Conflicting</strong> items are not marked as committed scope.</span>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" class="gate-cb mt-0.5 accent-[var(--primary)]" />
+              <span>I checked the final brief for personal or confidential information.</span>
+            </label>
+          </div>
+          <div id="gateBanner" class="text-xs p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+            Complete all 3 checks to unlock export.
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="copyMdBtn" type="button" disabled class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">
+              Copy Markdown
+            </button>
+            <button id="dlMdBtn" type="button" disabled class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">
+              Download .md
+            </button>
+          </div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-semibold">Final Brief Preview</h2>
+          <pre id="mdPreview" class="text-xs p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] whitespace-pre-wrap overflow-auto max-h-80 font-mono"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg z-50"></div>
+
+  <script>
+    const SAMPLES = {
+      ecommerce: {
+        title: "Online Store Redesign",
+        text: "Hi team, we need a modern, clean e-commerce website redesign for our handmade skincare brand ASAP. Customers should be able to browse products by category, add items to a cart, and check out easily with UPI and cards. We also want a simple admin panel where our staff can update product prices and inventory. It must be mobile-friendly and fast. Please send a prototype soon so our marketing lead can review it. Maybe we can add customer loyalty points and etc. Reach out to ops@glowleaf-demo.example for product photos.",
+        reply: "Thanks for the questions! Target launch is March 30, 2027, and we want a clickable prototype by March 5. Our budget cap is $4,500 fixed. For payments, please use Razorpay (UPI + cards, INR only). Keep loyalty points out of v1 — phase 2 only. Staff need one Admin role and customers can check out as guests without login. Wait, instead of March 30, our investor demo moved so launch needs to be March 18 actually! Our marketing lead will deliver product photos on Google Drive by March 2. Host it on our existing Vercel + Supabase account."
+      },
+      clinic: {
+        title: "Clinic Appointment Booking Portal",
+        text: "We run a dental clinic and want a simple, professional patient booking portal. Patients should pick a doctor, choose an available time slot, and receive a confirmation reminder. Receptionists need a daily calendar view to reschedule or cancel bookings. We already have a logo and brand colors (navy and teal). Make sure it is secure and intuitive for older patients.",
+        reply: "We need SMS reminders via Twilio and email confirmations. Only receptionists and doctors need login (email + password); patients book with phone verification. Target beta date is April 15, 2027, budget around $6,000. We must store basic patient contact info with role-based access and encrypted HTTPS backups. Our clinic manager will supply doctor schedules next Monday. Deploy on AWS Lightsail managed by our IT contractor."
+      },
+      restaurant: {
+        title: "Cafe Table QR Ordering Web App",
+        text: "Hey! Need a cool mobile-friendly QR menu & ordering app for our cafe. Guests scan the QR at the table, view the menu with photos, and send orders straight to the kitchen screen. Needs to work super fast during weekend rush and be scalable if we open two more branches. Launch asap before the summer festival!",
+        reply: "Summer festival starts May 10, 2027, so final go-live must be May 3. We'll pay $3,200 total for v1. Support 1 branch for now (up to 40 tables, 200 orders/hour). Pay at counter after eating — no online payment gateway in v1! Kitchen needs a tablet web view with audio alert and Ready/Served buttons. Actually, we changed our mind: we do want optional Apple Pay / card checkout at the table too."
+      }
+    };
+
+    const VAGUE_RULES = [
+      { term: "modern", re: /\bmodern\b/gi, cat: "Design", tip: "Ask for 2–3 reference sites, brand colors, and layout preferences." },
+      { term: "clean", re: /\bclean\b/gi, cat: "Design", tip: "Confirm whitespace/visual density and whether a design system exists." },
+      { term: "simple", re: /\bsimple\b/gi, cat: "Scope/UX", tip: "Define exact screen count and features intentionally excluded from v1." },
+      { term: "ASAP", re: /\basap\b/gi, cat: "Timeline", tip: "Replace with a firm calendar date and MVP milestone dates." },
+      { term: "soon", re: /\bsoon\b/gi, cat: "Timeline", tip: "Ask for an exact review and handover date." },
+      { term: "fast", re: /\bfast\b/gi, cat: "Performance", tip: "Set measurable targets (e.g., load under 2s on 4G mobile)." },
+      { term: "easily", re: /\beasily\b/gi, cat: "UX", tip: "Specify the target user flow and maximum steps allowed." },
+      { term: "mobile-friendly", re: /\bmobile-friendly\b/gi, cat: "Compatibility", tip: "List target mobile viewports and priority browsers." },
+      { term: "scalable", re: /\bscalable\b/gi, cat: "Architecture", tip: "Quantify expected concurrent users, tables/orders, or growth horizon." },
+      { term: "secure", re: /\bsecure\b/gi, cat: "Security", tip: "Specify auth method, encryption, roles, and compliance rules." },
+      { term: "intuitive", re: /\bintuitive\b/gi, cat: "UX", tip: "Share benchmark apps or accessibility targets (e.g., WCAG AA)." },
+      { term: "professional", re: /\bprofessional\b/gi, cat: "Design", tip: "Gather brand guidelines and industry peer examples." },
+      { term: "cool", re: /\bcool\b/gi, cat: "Design", tip: "Replace subjective adjectives with visual inspiration links." },
+      { term: "maybe", re: /\bmaybe\b/gi, cat: "Uncertainty", tip: "Decide whether this belongs in MVP or Phase 2." },
+      { term: "etc.", re: /\betc\./gi, cat: "Open Scope", tip: "Replace open-ended phrasing with an explicit, bounded feature list." }
+    ];
+
+    const state = { activeKey: "ecommerce", originalText: "", replies: [], title: "", reqs: [], vague: [], checklist: [], questions: [], filter: "all", redacted: "" };
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const norm = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").replace(/^["']|["']$/g, "").trim();
+
+    let toastT;
+    function toast(msg) {
+      const el = $("toast"); el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(toastT); toastT = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function detectPII(text) {
+      const found = [];
+      let redacted = text;
+      const rules = [
+        { k: "email", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+        { k: "phone", re: /(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4}(?!\d)/g },
+        { k: "secret", re: /\b(?:AIza[0-9A-Za-z\-_]{16,}|sk-[0-9A-Za-z]{16,}|password\s*[:=]\s*\S+)\b/gi }
+      ];
+      rules.forEach(r => {
+        const m = text.match(r.re);
+        if (m) {
+          m.forEach(val => {
+            if (r.k === "phone" && val.replace(/\D/g, "").length < 9) return;
+            found.push(`${r.k} (${val.slice(0,2)}•••${val.slice(-2)})`);
+            redacted = redacted.split(val).join(`[REDACTED_${r.k.toUpperCase()}]`);
+          });
+        }
+      });
+      return { found, redacted };
+    }
+
+    function findVague(text) {
+      return VAGUE_RULES.map(r => {
+        const m = text.match(r.re);
+        return m ? { term: r.term, cat: r.cat, tip: r.tip, count: m.length } : null;
+      }).filter(Boolean);
+    }
+
+    function sentenceFor(text, patterns) {
+      const parts = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      return parts.find(p => patterns.some(re => re.test(p))) || null;
+    }
+
+    function quoteVerified(q, combined) {
+      if (!q || norm(q).length < 4) return false;
+      return norm(combined).includes(norm(q));
+    }
+
+    function verifyAll(reqs, combined) {
+      return reqs.map(r => {
+        const copy = { ...r };
+        if (copy.status === "confirmed") {
+          if (quoteVerified(copy.quote, combined)) {
+            copy.verify = "verified";
+            copy.verifyNote = "Quote verified verbatim in source text.";
+          } else {
+            copy.status = "unclear";
+            copy.verify = "downgraded";
+            copy.verifyNote = "Auto-downgraded from Confirmed → Unclear: quote not found verbatim in source text.";
+          }
+        } else if ((copy.status === "unclear" || copy.status === "conflict") && copy.quote) {
+          copy.verify = quoteVerified(copy.quote, combined) ? "verified" : "downgraded";
+        } else {
+          copy.verify = "na";
+        }
+        return copy;
+      });
+    }
+
+    function extractReqs(text) {
+      const low = text.toLowerCase();
+      const reqs = [];
+      let i = 1;
+      const add = (cat, title, desc, status, quote, vague = [], source = "original") => {
+        reqs.push({ id: `REQ-${String(i++).padStart(2, "0")}`, cat, title, desc, status, quote, vague, source });
+      };
+
+      const deliv = sentenceFor(text, [/\bwebsite\b/i, /\bportal\b/i, /\bapp\b/i, /\bredesign\b/i]);
+      add("deliverable", "Primary Web Application", "Build the requested responsive web application.", deliv ? "confirmed" : "missing", deliv, deliv ? ["modern","clean","simple","cool","professional"].filter(w => new RegExp(`\\b${w}\\b`,"i").test(deliv)) : []);
+
+      const proto = sentenceFor(text, [/\bprototype\b/i]);
+      if (proto) add("deliverable", "Clickable Prototype for Review", "Provide an early prototype for stakeholder review.", /\bsoon|asap\b/i.test(proto) ? "unclear" : "confirmed", proto, ["soon","asap"].filter(w => new RegExp(`\\b${w}\\b`,"i").test(proto)));
+
+      const featRules = [
+        ["Catalog & Shopping Cart", [/\bcart\b/i, /\bcategor/i], "Browse products by category and manage shopping cart.", false],
+        ["Payment & Checkout Flow", [/\bcheck ?out\b/i, /\bupi\b/i, /\bpayment\b/i], "Support checkout and payment processing.", false],
+        ["Admin / Staff Panel", [/\badmin\b/i, /\binventory\b/i], "Staff controls to manage prices and inventory.", false],
+        ["Doctor & Slot Booking", [/\bdoctor\b/i, /\btime slot\b/i], "Patients choose a doctor and available slot.", false],
+        ["Reminders & Confirmations", [/\breminder\b/i, /\bconfirmation\b/i], "Send appointment confirmations/reminders (channel unspecified).", true],
+        ["Receptionist Calendar View", [/\bcalendar\b/i, /\breschedul/i], "Daily calendar for staff to reschedule or cancel.", false],
+        ["QR Menu & Kitchen Screen", [/\bqr\b/i, /\bkitchen\b/i], "Guests scan QR menu and send orders to kitchen screen.", false],
+        ["Loyalty Points / Extras", [/\bloyalty\b/i, /\bmaybe\b/i, /\betc\./i], "Tentative feature mentioned; confirm MVP vs Phase 2.", true],
+      ];
+      featRules.forEach(([t, pats, d, tentative]) => {
+        const q = sentenceFor(text, pats);
+        if (q) add("feature", t, d, tentative ? "unclear" : "confirmed", q, ["maybe","etc.","easily"].filter(w => q.toLowerCase().includes(w)));
+      });
+
+      const perf = sentenceFor(text, [/\bmobile-friendly\b/i, /\bfast\b/i, /\bscalable\b/i]);
+      if (perf) add("constraint", "Performance & Responsiveness", "Qualitative speed/scale needs require numeric targets.", "unclear", perf, ["mobile-friendly","fast","scalable"].filter(w => new RegExp(w,"i").test(perf)));
+
+      const sec = sentenceFor(text, [/\bsecure\b/i, /\bsecurity\b/i]);
+      if (sec) add("constraint", "Security & Data Protection", "Specify encryption, access roles, and backups.", "unclear", sec, ["secure"]);
+
+      if (!/(\$|₹|budget)/i.test(low)) add("constraint", "Budget & Cost Cap", "No budget range or cap provided in request.", "missing", null);
+      if (!/(vercel|aws|supabase|host|deploy)/i.test(low)) add("constraint", "Hosting & Deployment Target", "Deployment provider and ownership unspecified.", "missing", null);
+      if (!/(login|auth|guest|role)/i.test(low)) add("feature", "Authentication & User Roles", "Unclear if users need accounts, roles, or guest mode.", "missing", null);
+
+      const timeQ = sentenceFor(text, [/\basap\b/i, /\bsoon\b/i, /\blaunch\b/i, /\bfestival\b/i]);
+      add("timeline", "Target Launch Deadline", timeQ ? "Urgency stated without a concrete launch date." : "No deadline or milestone dates provided.", timeQ ? "unclear" : "missing", timeQ, timeQ ? ["ASAP","soon"].filter(w => new RegExp(`\\b${w}\\b`,"i").test(timeQ)) : []);
+
+      const respQ = sentenceFor(text, [/\bmarketing lead\b/i, /\bphotos\b/i, /\breview\b/i]);
+      add("responsibility", "Client Content & Approval Ownership", respQ ? "Review/assets mentioned without firm handover date." : "Unclear who provides copy, photos, and approvals.", respQ ? "unclear" : "missing", respQ);
+      return reqs;
+    }
+
+    function buildQuestions(reqs) {
+      const rank = { high: 0, medium: 1, low: 2 };
+      return reqs.filter(r => r.status !== "confirmed").map(r => {
+        let prio = r.status === "conflict" ? "high" : (r.cat === "timeline" || r.cat === "constraint" ? "high" : "medium");
+        let q = r.status === "conflict"
+          ? `Conflicting info found for "${r.title}" (${r.conflictDetail || r.desc}). Which should we follow?`
+          : r.title.includes("Budget") ? "What is your approved budget range or fixed cap for v1?"
+          : r.title.includes("Hosting") ? "Where should the app be hosted and who owns the cloud/domain accounts?"
+          : r.title.includes("Authentication") ? "Do users need login accounts, specific roles (Admin/Staff/Customer), or guest access?"
+          : r.cat === "timeline" ? "What is the exact launch date and key milestone schedule?"
+          : r.vague?.length ? `You used "${r.vague.join('", "')}" for "${r.title}" — can you share concrete examples or measurable criteria?`
+          : `Could you clarify the expected scope and acceptance criteria for "${r.title}"?`;
+        return { prio, q, reason: r.status === "conflict" ? "Contradiction detected between messages." : `Currently marked ${r.status}.`, status: r.status };
+      }).sort((a, b) => rank[a.prio] - rank[b.prio]);
+    }
+
+    function buildChecklist(reqs) {
+      return reqs.map(r => ({
+        task: r.status === "confirmed" ? `Build: ${r.title}` : r.status === "conflict" ? `Resolve conflict: ${r.title}` : `Clarify: ${r.title}`,
+        done: false,
+        status: r.status
+      }));
+    }
+
+    function metrics() {
+      const c = state.reqs.filter(r => r.status === "confirmed").length;
+      const u = state.reqs.filter(r => r.status === "unclear").length;
+      const m = state.reqs.filter(r => r.status === "missing").length;
+      const k = state.reqs.filter(r => r.status === "conflict").length;
+      const v = state.reqs.filter(r => r.verify === "verified").length;
+      const d = state.reqs.filter(r => r.verify === "downgraded").length;
+      const total = state.reqs.length || 1;
+      const score = Math.max(0, Math.min(100, Math.round(((c + u * 0.45) / total) * 100 - Math.min(15, k * 8))));
+      return { c, u, m, k, v, d, score };
+    }
+
+    function renderAll() {
+      const mx = metrics();
+      $("projectTitleInput").value = state.title;
+      $("readinessVal").textContent = `${mx.score}%`;
+      $("readinessBar").style.width = `${mx.score}%`;
+      $("kpiConfirmed").textContent = mx.c;
+      $("kpiUnclear").textContent = mx.u;
+      $("kpiMissing").textContent = mx.m;
+      $("kpiConflicts").textContent = mx.k;
+      $("kpiVague").textContent = state.vague.reduce((a, b) => a + b.count, 0);
+      $("kpiVerified").textContent = `${mx.v}${mx.d ? ` (${mx.d}↓)` : ""}`;
+      $("tcReq").textContent = state.reqs.length;
+      $("tcVague").textContent = state.vague.length;
+      $("tcQ").textContent = state.questions.length;
+
+      renderReqs();
+      renderSource();
+      syncBriefFields();
+      renderChecklist();
+      renderQuestions();
+      renderMd();
+    }
+
+    function badgeClass(status) {
+      return {
+        confirmed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+        unclear: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+        missing: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+        conflict: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30"
+      }[status] || "border-[var(--border)]";
+    }
+
+    function renderReqs() {
+      const list = state.reqs.filter(r => state.filter === "all" || r.status === state.filter);
+      $("reqsList").innerHTML = list.length ? list.map(r => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-mono text-xs text-[var(--muted-foreground)]">${esc(r.id)}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full border capitalize ${badgeClass(r.status)}">${esc(r.status)}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] capitalize">${esc(r.cat)}</span>
+              ${r.verify === "verified" ? `<span class="text-xs text-emerald-600 font-medium">✓ Quote verified</span>` : ""}
+              ${r.verify === "downgraded" ? `<span class="text-xs text-orange-600 font-medium">⚠ Auto-downgraded</span>` : ""}
+            </div>
+            <select data-id="${esc(r.id)}" class="req-status-sel text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
+              ${["confirmed","unclear","missing","conflict"].map(s => `<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}
+            </select>
+          </div>
+          <div class="text-sm font-semibold">${esc(r.title)}</div>
+          <p class="text-xs text-[var(--muted-foreground)]">${esc(r.desc)}</p>
+          ${r.conflictDetail ? `<div class="text-xs p-2 rounded-md border border-orange-500/30 bg-orange-500/10"><strong>Conflict:</strong> ${esc(r.conflictDetail)}</div>` : ""}
+          ${r.verifyNote && r.verify === "downgraded" ? `<div class="text-xs p-2 rounded-md border border-orange-500/30 bg-orange-500/10">${esc(r.verifyNote)}</div>` : ""}
+          ${r.quote ? `<div class="text-xs p-2 rounded-md bg-[var(--background)] border-l-2 ${r.verify==="verified"?"border-emerald-500":"border-[var(--border)]"}"><span class="font-semibold">Evidence (${esc(r.source)}):</span> <span class="font-mono">“${esc(r.quote)}”</span></div>` : ""}
+          ${(r.vague||[]).length ? `<div class="flex flex-wrap gap-1">${r.vague.map(t => `<span class="hl-vague text-xs">Vague: "${esc(t)}"</span>`).join("")}</div>` : ""}
+        </div>
+      `).join("") : `<div class="text-center text-xs text-[var(--muted-foreground)] p-6 border border-dashed border-[var(--border)] rounded-xl">No items in this filter.</div>`;
+
+      document.querySelectorAll(".req-status-sel").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const item = state.reqs.find(x => x.id === e.target.dataset.id);
+          if (item) { item.status = e.target.value; state.questions = buildQuestions(state.reqs); renderAll(); }
+        });
+      });
+    }
+
+    function renderSource() {
+      let html = esc(state.originalText);
+      state.reqs.filter(r => r.verify === "verified" && r.source === "original" && r.quote).forEach(r => {
+        const q = esc(r.quote);
+        if (html.includes(q)) html = html.replace(q, `<span class="hl-verified" title="${esc(r.title)}">${q}</span>`);
+      });
+      state.vague.forEach(v => {
+        const re = new RegExp(`\\b(${v.term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        html = html.replace(re, `<mark class="hl-vague" title="${esc(v.cat + ': ' + v.tip)}">$1</mark>`);
+      });
+      $("annotatedText").innerHTML = html;
+
+      if (state.replies.length) {
+        $("replyHistoryWrap").classList.remove("hidden");
+        $("replyHistoryList").innerHTML = state.replies.map((r, i) => `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--primary)]/30"><strong>Reply #${i+1}:</strong> ${esc(r)}</div>`).join("");
+      } else {
+        $("replyHistoryWrap").classList.add("hidden");
+      }
+
+      $("vagueList").innerHTML = state.vague.length ? state.vague.map(v => `
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="flex justify-between items-center"><span class="hl-vague text-xs">${esc(v.term)}</span><span class="text-xs text-[var(--muted-foreground)]">${esc(v.cat)} · ×${v.count}</span></div>
+          <p class="text-xs text-[var(--muted-foreground)]">${esc(v.tip)}</p>
+        </div>
+      `).join("") : `<div class="text-xs text-[var(--muted-foreground)]">No vague terms flagged.</div>`;
+    }
+
+    function syncBriefFields() {
+      const mx = metrics();
+      $("briefSummary").value = `${state.title}: ${mx.c} confirmed requirement(s) with verified quotes and ${state.reqs.length - mx.c} open/conflicting item(s) requiring confirmation.`;
+      $("briefDeliverables").value = state.reqs.filter(r => r.cat === "deliverable").map(r => `[${r.status.toUpperCase()}] ${r.title}: ${r.desc}`).join("\n");
+      $("briefFeatures").value = state.reqs.filter(r => r.cat === "feature").map(r => `[${r.status.toUpperCase()}] ${r.title}: ${r.desc}`).join("\n");
+      $("briefConstraints").value = state.reqs.filter(r => r.cat === "constraint").map(r => `[${r.status.toUpperCase()}] ${r.title}: ${r.desc}`).join("\n");
+      $("briefTimeline").value = state.reqs.filter(r => r.cat === "timeline").map(r => `${r.title} (${r.status.toUpperCase()}): ${r.desc}`).join("; ") || "Not specified";
+    }
+
+    function renderChecklist() {
+      const done = state.checklist.filter(c => c.done).length;
+      const pct = state.checklist.length ? Math.round(done / state.checklist.length * 100) : 0;
+      $("chkProg").textContent = `${done}/${state.checklist.length}`;
+      $("chkBar").style.width = `${pct}%`;
+      $("checklistItems").innerHTML = state.checklist.map((c, idx) => `
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer">
+          <input type="checkbox" class="chk-cb mt-0.5 accent-[var(--primary)]" data-idx="${idx}" ${c.done?"checked":""}/>
+          <span class="${c.done?"line-through text-[var(--muted-foreground)]":""}">${esc(c.task)}</span>
+        </label>
+      `).join("");
+      document.querySelectorAll(".chk-cb").forEach(cb => cb.addEventListener("change", (e) => {
+        state.checklist[Number(e.target.dataset.idx)].done = e.target.checked;
+        renderChecklist(); renderMd();
+      }));
+    }
+
+    function renderQuestions() {
+      $("questionsList").innerHTML = state.questions.length ? state.questions.map((q, i) => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-start gap-3">
+          <span class="text-xs font-bold uppercase px-2 py-0.5 rounded border ${q.prio==="high" ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"}">${esc(q.prio)}</span>
+          <div class="space-y-0.5">
+            <div class="text-sm font-medium">${i+1}. ${esc(q.q)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${esc(q.reason)}</div>
+          </div>
+        </div>
+      `).join("") : `<div class="p-6 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-xl">All requirements confirmed — no open questions remain!</div>`;
+    }
+
+    function buildMarkdown() {
+      const mx = metrics();
+      return [
+        `# ${state.title} — Development Brief`,
+        `> Readiness: ${mx.score}% | Confirmed: ${mx.c} | Unclear: ${mx.u} | Missing: ${mx.m} | Conflicts: ${mx.k}`,
+        ``, `## Summary`, $("briefSummary").value,
+        ``, `## Deliverables`, $("briefDeliverables").value || "- TBD",
+        ``, `## Key Features`, $("briefFeatures").value || "- TBD",
+        ``, `## Constraints`, $("briefConstraints").value || "- TBD",
+        ``, `## Timeline`, $("briefTimeline").value,
+        ``, `## Checklist`,
+        ...state.checklist.map(c => `- [${c.done?"x":" "}] ${c.task}`),
+        ``, `## Open Questions`,
+        ...(state.questions.length ? state.questions.map((q,i) => `${i+1}. [${q.prio.toUpperCase()}] ${q.q}`) : ["None — all items confirmed."])
+      ].join("\n");
+    }
+
+    function renderMd() { $("mdPreview").textContent = buildMarkdown(); }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const active = b.dataset.tab === name;
+        b.classList.toggle("border-[var(--primary)]", active);
+        b.classList.toggle("text-[var(--primary)]", active);
+        b.classList.toggle("font-semibold", active);
+        b.classList.toggle("border-transparent", !active);
+        b.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("hidden", p.id !== `tab-${name}`));
+      if (name === "export") renderMd();
+    }
+
+    function updateGate() {
+      const cbs = [...document.querySelectorAll(".gate-cb")];
+      const ok = cbs.every(c => c.checked);
+      $("copyMdBtn").disabled = !ok;
+      $("dlMdBtn").disabled = !ok;
+      $("gateBanner").textContent = ok ? "Human review complete — export unlocked." : `Complete ${cbs.filter(c => !c.checked).length} remaining check(s) to unlock export.`;
+    }
+
+    // Events
+    $("clientInput").addEventListener("input", () => {
+      const val = $("clientInput").value;
+      $("charInfo").textContent = `${val.length} characters · Quotes verified verbatim`;
+      const pii = detectPII(val);
+      state.redacted = pii.redacted;
+      if (pii.found.length) {
+        $("piiMsg").innerHTML = `<strong>Sensitive info detected:</strong> ${esc(pii.found.join(", "))}`;
+        $("piiBox").classList.remove("hidden");
+      } else {
+        $("piiBox").classList.add("hidden");
+      }
+    });
+
+    $("loadSampleBtn").addEventListener("click", () => {
+      state.activeKey = $("sampleSelect").value;
+      $("clientInput").value = SAMPLES[state.activeKey].text;
+      $("clientInput").dispatchEvent(new Event("input"));
+      toast(`Loaded ${SAMPLES[state.activeKey].title}`);
+    });
+
+    $("redactBtn").addEventListener("click", () => {
+      $("clientInput").value = state.redacted;
+      $("clientInput").dispatchEvent(new Event("input"));
+      toast("Personal info redacted.");
+    });
+
+    $("analyzeBtn").addEventListener("click", () => {
+      const text = $("clientInput").value.trim();
+      if (text.length < 15) return toast("Please enter at least 15 characters.");
+      state.originalText = text;
+      state.replies = [];
+      state.title = (SAMPLES[state.activeKey]?.text === text) ? SAMPLES[state.activeKey].title : "Client Software Project";
+      state.vague = findVague(text);
+      state.reqs = verifyAll(extractReqs(text), text);
+      state.checklist = buildChecklist(state.reqs);
+      state.questions = buildQuestions(state.reqs);
+
+      $("intakeView").classList.add("hidden");
+      $("workspaceView").classList.remove("hidden");
+      $("resetBtn").classList.remove("hidden");
+      $("testGuardrailBtn").classList.remove("hidden");
+      $("changeLogCard").classList.add("hidden");
+      document.querySelectorAll(".gate-cb").forEach(c => c.checked = false);
+      updateGate();
+      switchTab("reqs");
+      renderAll();
+      toast("Analysis complete — evidence quotes verified.");
+    });
+
+    $("testGuardrailBtn").addEventListener("click", () => {
+      const fake = {
+        id: `REQ-${String(state.reqs.length + 1).padStart(2, "0")}`,
+        cat: "feature",
+        title: "Offline Blockchain Sync (Simulated Fake AI Claim)",
+        desc: "Pretend the AI hallucinated a requirement and tried to mark it Confirmed.",
+        status: "confirmed",
+        quote: "we also need full offline blockchain ledger sync",
+        source: "inferred",
+        vague: []
+      };
+      const verified = verifyAll([fake], [state.originalText, ...state.replies].join("\n"))[0];
+      state.reqs.unshift(verified);
+      state.questions = buildQuestions(state.reqs);
+      switchTab("reqs");
+      renderAll();
+      toast("Guardrail caught unsupported quote & downgraded to Unclear!");
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      $("workspaceView").classList.add("hidden");
+      $("intakeView").classList.remove("hidden");
+      $("resetBtn").classList.add("hidden");
+      $("testGuardrailBtn").classList.add("hidden");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    document.querySelectorAll(".flt-btn").forEach(b => b.addEventListener("click", () => {
+      state.filter = b.dataset.filter;
+      document.querySelectorAll(".flt-btn").forEach(x => {
+        const active = x === b;
+        x.classList.toggle("bg-[var(--primary)]", active);
+        x.classList.toggle("text-[var(--primary-foreground)]", active);
+        x.classList.toggle("border-[var(--primary)]", active);
+        x.classList.toggle("bg-[var(--card)]", !active);
+      });
+      renderReqs();
+    }));
+
+    $("addReqBtn").addEventListener("click", () => {
+      state.reqs.unshift({ id: `REQ-${String(state.reqs.length+1).padStart(2,"0")}`, cat: "feature", title: "Custom Requirement", desc: "Added manually during human review.", status: "unclear", quote: null, source: "inferred", verify: "na", vague: [] });
+      state.questions = buildQuestions(state.reqs);
+      renderAll();
+    });
+
+    $("addTaskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = $("newTaskInput").value.trim();
+      if (!val) return;
+      state.checklist.push({ task: val, done: false, status: "confirmed" });
+      $("newTaskInput").value = "";
+      renderChecklist(); renderMd();
+    });
+
+    $("fillSampleReplyBtn").addEventListener("click", () => {
+      $("replyInput").value = SAMPLES[state.activeKey].reply;
+      toast("Sample client reply loaded.");
+    });
+
+    $("refineBtn").addEventListener("click", () => {
+      const reply = $("replyInput").value.trim();
+      if (reply.length < 5) return toast("Paste the client's reply first.");
+      state.replies.push(reply);
+      const low = reply.toLowerCase();
+      const changes = [];
+      const hasDateConflict = /(instead of|moved|actually)/i.test(low) && /(march|april|may)\s+\d{1,2}/i.test(low);
+      const hasPayConflict = /no online payment/i.test(low) && /(changed our mind|apple pay|card checkout)/i.test(low);
+
+      state.reqs = state.reqs.map(r => {
+        const prev = r.status;
+        const c = { ...r };
+        if (c.title.includes("Budget") && /(\$|₹|budget)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/\$|₹|budget/i]); c.desc = `Budget clarified: ${c.quote}`;
+        } else if (c.title.includes("Hosting") && /(vercel|supabase|aws|host)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/vercel|supabase|aws|host/i]); c.desc = `Hosting clarified: ${c.quote}`;
+        } else if (c.title.includes("Authentication") && /(role|login|guest|password)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/role|login|guest|password/i]); c.desc = `Auth rules confirmed: ${c.quote}`;
+        } else if (c.title.includes("Prototype") && /prototype/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/prototype/i]); c.vague = [];
+        } else if (c.title.includes("Loyalty") && /(loyalty|phase 2)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/loyalty|phase 2/i]); c.vague = [];
+        } else if (c.title.includes("Reminders") && /(sms|twilio|email)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/sms|twilio|email/i]);
+        } else if (c.title.includes("Security") && /(https|encrypted|role-based)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/https|encrypted|role-based/i]); c.vague = [];
+        } else if (c.cat === "responsibility" && /(deliver|supply|drive|manager|lead)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/deliver|supply|drive|manager/i]);
+        } else if (c.title.includes("Performance") && /(branch|tables|orders\/hour)/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/branch|tables|orders\/hour/i]); c.vague = [];
+        } else if (c.cat === "timeline") {
+          if (hasDateConflict) {
+            c.status = "conflict"; c.source = "reply"; c.quote = sentenceFor(reply, [/instead of|moved|actually/i]);
+            c.conflictDetail = "Reply mentions two conflicting target launch dates (March 30 vs March 18).";
+          } else if (/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(low)) {
+            c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/(mar|apr|may)\s+\d{1,2}/i]); c.vague = [];
+          }
+        } else if (c.title.includes("Payment") && /razorpay|stripe/i.test(low)) {
+          c.status = "confirmed"; c.source = "reply"; c.quote = sentenceFor(reply, [/razorpay|stripe/i]);
+        }
+        if (c.status !== prev) changes.push(`${c.title}: ${prev} → ${c.status}`);
+        return c;
+      });
+
+      if (hasPayConflict) {
+        state.reqs.push({
+          id: `REQ-${String(state.reqs.length + 1).padStart(2, "0")}`, cat: "feature",
+          title: "Table Payment Checkout", desc: "Contradiction on online payments in v1.",
+          status: "conflict", source: "reply", quote: sentenceFor(reply, [/changed our mind|apple pay/i]),
+          conflictDetail: "Reply says 'no online payment gateway in v1' then asks for optional Apple Pay / card checkout."
+        });
+        changes.push("Table Payment Checkout: new conflict detected");
+      }
+
+      const combined = [state.originalText, ...state.replies].join("\n\n");
+      state.reqs = verifyAll(state.reqs, combined);
+      state.checklist = buildChecklist(state.reqs);
+      state.questions = buildQuestions(state.reqs);
+      $("replyInput").value = "";
+      $("changeLogList").innerHTML = changes.length ? changes.map(x => `<li>${esc(x)}</li>`).join("") : "<li>No status changes detected in this reply.</li>";
+      $("changeLogCard").classList.remove("hidden");
+      document.querySelectorAll(".gate-cb").forEach(c => c.checked = false);
+      updateGate();
+      switchTab("reqs");
+      renderAll();
+      toast("Brief updated from client reply!");
+    });
+
+    $("closeChangeLog").addEventListener("click", () => $("changeLogCard").classList.add("hidden"));
+    $("projectTitleInput").addEventListener("input", (e) => { state.title = e.target.value; renderMd(); });
+    ["briefSummary","briefDeliverables","briefFeatures","briefConstraints","briefTimeline"].forEach(id => $(id).addEventListener("input", renderMd));
+    document.querySelectorAll(".gate-cb").forEach(c => c.addEventListener("change", updateGate));
+
+    $("copyQBtn").addEventListener("click", () => {
+      const txt = [`Hi! A few quick clarifications for ${state.title}:`, "", ...state.questions.map((q,i) => `${i+1}. [${q.prio.toUpperCase()}] ${q.q}`)].join("\n");
+      navigator.clipboard?.writeText(txt);
+      toast("Client questions copied!");
+    });
+    $("copyMdBtn").addEventListener("click", () => { navigator.clipboard?.writeText(buildMarkdown()); toast("Final Markdown brief copied!"); });
+    $("dlMdBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([buildMarkdown()], { type: "text/markdown" }));
+      a.download = "briefready-final-brief.md";
+      a.click();
+      toast("Downloaded briefready-final-brief.md");
+    });
+
+    // Preload default sample so first click works instantly
+    $("clientInput").value = SAMPLES.ecommerce.text;
+    $("clientInput").dispatchEvent(new Event("input"));
+  </script>
+</body>
+</html>
